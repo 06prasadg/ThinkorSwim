@@ -1,0 +1,138 @@
+declare lower;
+
+############################
+# HIGHER TIMEFRAME INPUTS
+# These show as dropdowns in Edit Study
+# Exactly like the YouTube video
+############################
+input higher_time_frame1 = AggregationPeriod.FIVE_MIN;
+input higher_time_frame2 = AggregationPeriod.FIFTEEN_MIN;
+input higher_time_frame3 = AggregationPeriod.THIRTY_MIN;
+input higher_time_frame4 = AggregationPeriod.HOUR;
+
+############################
+# TIMEFRAME DATA
+# HTF5 = chart's own timeframe (lowest)
+# HTF1-4 = selected higher timeframes
+############################
+def oHTF1 = open(period = higher_time_frame1);
+def cHTF1 = close(period = higher_time_frame1);
+
+def oHTF2 = open(period = higher_time_frame2);
+def cHTF2 = close(period = higher_time_frame2);
+
+def oHTF3 = open(period = higher_time_frame3);
+def cHTF3 = close(period = higher_time_frame3);
+
+def oHTF4 = open(period = higher_time_frame4);
+def cHTF4 = close(period = higher_time_frame4);
+
+# HTF5 = chart's own timeframe (auto)
+def oHTF5 = open;
+def cHTF5 = close;
+
+############################
+# DIRECTION LOGIC
+############################
+def bullHTF1 = cHTF1 > oHTF1;
+def bearHTF1 = cHTF1 < oHTF1;
+
+def bullHTF2 = cHTF2 > oHTF2;
+def bearHTF2 = cHTF2 < oHTF2;
+
+def bullHTF3 = cHTF3 > oHTF3;
+def bearHTF3 = cHTF3 < oHTF3;
+
+def bullHTF4 = cHTF4 > oHTF4;
+def bearHTF4 = cHTF4 < oHTF4;
+
+def bullHTF5 = cHTF5 > oHTF5;
+def bearHTF5 = cHTF5 < oHTF5;
+
+############################
+# MASTER / COMBINED TREND
+############################
+def combinedGreen = bullHTF1 and bullHTF2 and bullHTF3 and bullHTF4 and bullHTF5;
+def combinedRed   = bearHTF1 and bearHTF2 and bearHTF3 and bearHTF4 and bearHTF5;
+
+############################
+# ROW POSITIONS
+# Matches video layout exactly
+############################
+def rCombined = 7;  # Master row (top)
+def rDivider  = 6;  # Blank spacer row
+def rHTF4     = 5;  # Highest timeframe
+def rHTF3     = 4;
+def rHTF2     = 3;
+def rHTF1     = 2;
+def rHTF5     = 1;  # Chart timeframe (bottom)
+
+############################
+# PLOTS
+############################
+
+# Combined Trend (Master - top row)
+plot combinedTrend =
+    if !IsNaN(close) and (combinedGreen or combinedRed) then rCombined else Double.NaN;
+combinedTrend.SetPaintingStrategy(PaintingStrategy.POINTS);
+combinedTrend.SetLineWeight(5);
+combinedTrend.AssignValueColor(if combinedGreen then Color.GREEN else Color.RED);
+
+# Divider row (blank spacer)
+plot divider = Double.NaN;
+divider.SetPaintingStrategy(PaintingStrategy.POINTS);
+divider.SetLineWeight(1);
+divider.SetDefaultColor(Color.DARK_GRAY);
+
+# HTF4 - Highest selected timeframe
+plot HTF4 =
+    if !IsNaN(close) and (bullHTF4 or bearHTF4) then rHTF4 else Double.NaN;
+HTF4.SetPaintingStrategy(PaintingStrategy.POINTS);
+HTF4.SetLineWeight(4);
+HTF4.AssignValueColor(if bullHTF4 then Color.GREEN else Color.RED);
+
+# HTF3
+plot HTF3 =
+    if !IsNaN(close) and (bullHTF3 or bearHTF3) then rHTF3 else Double.NaN;
+HTF3.SetPaintingStrategy(PaintingStrategy.POINTS);
+HTF3.SetLineWeight(4);
+HTF3.AssignValueColor(if bullHTF3 then Color.GREEN else Color.RED);
+
+# HTF2
+plot HTF2 =
+    if !IsNaN(close) and (bullHTF2 or bearHTF2) then rHTF2 else Double.NaN;
+HTF2.SetPaintingStrategy(PaintingStrategy.POINTS);
+HTF2.SetLineWeight(4);
+HTF2.AssignValueColor(if bullHTF2 then Color.GREEN else Color.RED);
+
+# HTF1 - Lowest selected higher timeframe
+plot HTF1 =
+    if !IsNaN(close) and (bullHTF1 or bearHTF1) then rHTF1 else Double.NaN;
+HTF1.SetPaintingStrategy(PaintingStrategy.POINTS);
+HTF1.SetLineWeight(4);
+HTF1.AssignValueColor(if bullHTF1 then Color.GREEN else Color.RED);
+
+# HTF5 - Chart's own timeframe (bottom row)
+plot HTF5 =
+    if !IsNaN(close) and (bullHTF5 or bearHTF5) then rHTF5 else Double.NaN;
+HTF5.SetPaintingStrategy(PaintingStrategy.POINTS);
+HTF5.SetLineWeight(4);
+HTF5.AssignValueColor(if bullHTF5 then Color.GREEN else Color.RED);
+
+############################
+# ALERTS
+############################
+Alert(combinedGreen and !combinedGreen[1], "MTFT: ALL BULLISH!", Alert.BAR, Sound.BELL);
+Alert(combinedRed   and !combinedRed[1],   "MTFT: ALL BEARISH!", Alert.BAR, Sound.BELL);
+
+############################
+# LABELS
+############################
+AddLabel(yes, "MTFT - Multi Time Frame Trend", Color.CYAN);
+AddLabel(yes,
+    if combinedGreen then "MASTER: ALL BULLISH ✓"
+    else if combinedRed then "MASTER: ALL BEARISH ✓"
+    else "Status: Mixed",
+    if combinedGreen then Color.GREEN
+    else if combinedRed then Color.RED
+    else Color.ORANGE);
